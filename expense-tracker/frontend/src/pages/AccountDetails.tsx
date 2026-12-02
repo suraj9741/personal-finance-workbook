@@ -533,6 +533,7 @@ function MonthFigures({ s, group, current }: { s: AccountFigures; group: Account
   // A card with a statement day shows its bill for the month instead of the calendar month.
   const bill = s.statement_start && s.statement_end ? { start: s.statement_start, end: s.statement_end } : null;
   const billRefunds = Number(s.statement_refunds) ? ` · after ${money(s.statement_refunds)} refunds` : "";
+  const unbilledCredits = Number(s.unbilled_credits) ? ` · after ${money(s.unbilled_credits)} credits` : "";
   type Figure = { label: string; amount: string; out?: boolean; tone?: "income" | "expense"; note?: string };
   const figures: Figure[] =
     group === "share_broker"
@@ -556,7 +557,16 @@ function MonthFigures({ s, group, current }: { s: AccountFigures; group: Account
             { label: "Payments", amount: s.statement_payments ?? "0", note: "Same dates" },
             { label: "Cashback and other credits", amount: s.statement_credits ?? "0", tone: "income" },
             ...(current && s.unbilled !== null && s.unbilled_since
-              ? [{ label: "Unbilled", amount: s.unbilled, out: true, tone: "expense" as const, note: `${dayLabel(s.unbilled_since)} – today` }]
+              ? [
+                  {
+                    label: "Unbilled",
+                    amount: s.unbilled,
+                    out: true,
+                    // Credits can outweigh purchases, and then the next bill so far is money back.
+                    tone: Number(s.unbilled) < 0 ? ("income" as const) : ("expense" as const),
+                    note: `${dayLabel(s.unbilled_since)} – today${unbilledCredits}`,
+                  },
+                ]
               : []),
           ]
       : group === "credit_card"

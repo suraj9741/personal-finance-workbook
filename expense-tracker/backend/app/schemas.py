@@ -630,9 +630,11 @@ class AccountFigures(BaseModel):
     statement_refunds: Decimal | None = None
     statement_payments: Decimal | None = None
     statement_credits: Decimal | None = None  # cashback and other income on the card
-    # Purchases less refunds since the last statement that closed before today.
+    # Purchases less refunds, cashback and other credits since the last statement that
+    # closed before today; unbilled_credits is the cashback and credits taken off.
     unbilled_since: date | None = None
     unbilled: Decimal | None = None
+    unbilled_credits: Decimal | None = None
     # The same statement as a balance: what was owed the day before it opened and on its
     # statement day, entries counted by posted date. Null when the card opened after the
     # statement day. statement_amount_due is the bank's "Total amount due" the user typed,

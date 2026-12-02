@@ -162,6 +162,28 @@ it("shows a card's statement, where each bill closes, and moves a late entry to 
   expect(patches[1].body).toEqual({ posted_on: null });
 });
 
+
+it("takes cashback off the card's Unbilled and says so, in green once credits outweigh purchases", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 2, 12));
+  const card = account("a5", "Indusland", "credit_card", { credit_limit: "100000.00", statement_day: 12 });
+  const base = {
+    ...figures, account: card, statement_start: "2026-11-13", statement_end: "2026-12-12", statement_purchases: "2755.00",
+    statement_refunds: "0", statement_payments: "0", statement_credits: "3.00", unbilled_since: "2026-11-13",
+  };
+  setup("/accounts/a5?month=2026-12", { summary: { ...base, unbilled: "2752.00", unbilled_credits: "3.00" }, items: [], accounts: [BANK, card] });
+  expect(await screen.findByRole("heading", { level: 1, name: "Indusland" })).toBeTruthy();
+  const unbilled = screen.getByText("Unbilled").nextSibling as HTMLElement;
+  expect(unbilled.textContent).toBe("−₹2,752.00");
+  expect(unbilled.className).toContain("neg-text");
+  expect(screen.getByText(amountText(/^13 Nov – today · after ₹3.00 credits$/))).toBeTruthy();
+  cleanup();
+  setup("/accounts/a5?month=2026-12", { summary: { ...base, statement_purchases: "0", unbilled: "-3.00", unbilled_credits: "3.00" }, items: [], accounts: [BANK, card] });
+  expect(await screen.findByRole("heading", { level: 1, name: "Indusland" })).toBeTruthy();
+  const back = screen.getByText("Unbilled").nextSibling as HTMLElement;
+  expect(back.textContent).toBe("+₹3.00");
+  expect(back.className).toContain("pos-text");
+});
 it("checks a card statement against the bank's total and offers the adjustment", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 17, 12));

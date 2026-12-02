@@ -371,7 +371,7 @@ export function FinancialOverview({ month, scope = "household" }: { month: strin
               Available credit is what you can still borrow, not money you have. Each statement runs to the card's own
               statement day, so the totals cover different dates per card; an entry the bank posted later counts on the bill
               it was posted to. Statements are purchases less refunds; payments are transfers into the card.
-              {current && " Unbilled is what's on the next bill so far."}
+              {current && " Unbilled is what's on the next bill so far, less cashback and other credits."}
             </p>
           </>
         )}
