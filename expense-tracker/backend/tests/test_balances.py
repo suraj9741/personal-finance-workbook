@@ -328,6 +328,7 @@ def test_card_statement_follows_statement_day_and_posted_date(
     assert money(f["statement_credits"]) == Decimal("25")
     assert f["unbilled_since"] == "2026-10-21"
     assert money(f["unbilled"]) == Decimal("470")  # 400 posted late + 70
+    assert money(f["unbilled_credits"]) == Decimal("0")
     # Month figures and the Dashboard stay on the calendar month and the purchase date.
     assert money(f["month_expenses"]) == Decimal("720")  # 300 + 400 + 70 - 50, by purchase date
     row = next(r for r in overview(admin)["accounts"] if r["account"]["id"] == card)
@@ -338,6 +339,14 @@ def test_card_statement_follows_statement_day_and_posted_date(
     plain = account_id(admin, "HDFC CC", "credit_card")
     assert summary(admin, plain)["statement_purchases"] is None
     assert summary(admin, hdfc)["statement_start"] is None
+    # Cashback after the statement comes off the next bill: Unbilled nets it, like a refund.
+    add_tx(admin, account_id=card, date="2026-10-23", type="income", amount="3")
+    add_tx(admin, account_id=card, date="2026-10-23", type="refund", amount="20")
+    f = summary(admin, card)
+    assert money(f["unbilled"]) == Decimal("447")  # 470 - 20 refund - 3 cashback
+    assert money(f["unbilled_credits"]) == Decimal("3")
+    assert money(f["statement_credits"]) == Decimal("25")  # October's bill is untouched
+    assert money(f["statement_purchases"]) == Decimal("450")
 
 
 def test_posted_date_only_on_card_purchases(admin: Api) -> None:

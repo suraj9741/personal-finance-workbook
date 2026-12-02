@@ -154,7 +154,8 @@ class Statement:
     refunds: Decimal = ZERO
     payments: Decimal = ZERO
     credits: Decimal = ZERO
-    unbilled: Decimal = ZERO
+    unbilled: Decimal = ZERO  # purchases less refunds and credits since the last statement
+    unbilled_credits: Decimal = ZERO
 
 
 def _statements(
@@ -190,8 +191,13 @@ def _statements(
                 s.purchases += sign * amount
                 if kind == "refund":
                     s.refunds += amount
-        if day >= s.since and kind != "income":
-            s.unbilled += sign * amount
+        if day >= s.since:
+            # Cashback and other credits come off the next bill too, like a refund.
+            if kind == "income":
+                s.unbilled -= amount
+                s.unbilled_credits += amount
+            else:
+                s.unbilled += sign * amount
     payments = db.execute(
         select(Transaction.to_account_id, Transaction.date, func.sum(Transaction.amount))
         .where(Transaction.to_account_id.in_(result), Transaction.date >= first)
@@ -324,6 +330,7 @@ def figures(
                 statement_credits=st.credits if st else None,
                 unbilled_since=st.since if st else None,
                 unbilled=st.unbilled if st else None,
+                unbilled_credits=st.unbilled_credits if st else None,
                 statement_opening=bill_open.get(account.id),
                 statement_closing=closing,
                 statement_amount_due=due,

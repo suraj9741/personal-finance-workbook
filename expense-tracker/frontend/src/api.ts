@@ -229,9 +229,11 @@ export interface AccountFigures {
   statement_refunds: string | null;
   statement_payments: string | null;
   statement_credits: string | null;
-  /** Purchases less refunds since the last statement that closed before today. */
+  /** Purchases less refunds, cashback and other credits since the last statement that closed before today. */
   unbilled_since: string | null;
   unbilled: string | null;
+  /** The cashback and other credits taken off unbilled. */
+  unbilled_credits?: string | null;
   /** The same statement as a balance: owed the day before it opened, and on its statement day. */
   statement_opening: string | null;
   statement_closing: string | null;
